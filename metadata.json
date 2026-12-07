@@ -1,0 +1,6 @@
+{
+  "name": "Jarvis AI",
+  "description": "Voice-controlled AI assistant with contact calling, screen awareness, persistent memory, and interactive 3D product holograms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

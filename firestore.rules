@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMemoryTurn(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.speaker in ['USER', 'JARVIS'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             (!('contextApp' in data) || (data.contextApp is string && data.contextApp.size() <= 100)) &&
+             (!('actionType' in data) || (data.actionType in ['NONE', 'CALL_CONTACT', 'OPEN_APP', 'SCREEN_VISION', 'HOLOGRAM', 'MEMORY_PIN', 'DEVICE_CONTROL'])) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMemoryFact(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.fact is string && data.fact.size() >= 1 && data.fact.size() <= 500 &&
+             data.category in ['PREFERENCE', 'CONTACT', 'INSTRUCTION', 'SCREEN_INSIGHT', 'GENERAL'] &&
+             (!('sourceText' in data) || (data.sourceText is string && data.sourceText.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHologramBuild(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000 &&
+             data.parts is list && data.parts.size() >= 1 && data.parts.size() <= 24 &&
+             (data.parts[0] is map) &&
+             data.modificationCount is int && data.modificationCount >= 0 && data.modificationCount <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/memories/{memoryId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(memoryId);
+      allow create: if isOwner(userId) &&
+                       isValidId(memoryId) &&
+                       incoming().keys().hasAll(['userId', 'speaker', 'text', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'speaker', 'text', 'contextApp', 'actionType', 'createdAt']) &&
+                       isValidMemoryTurn(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(memoryId);
+    }
+
+    match /users/{userId}/facts/{factId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(factId);
+      allow create: if isOwner(userId) &&
+                       isValidId(factId) &&
+                       incoming().keys().hasAll(['userId', 'fact', 'category', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fact', 'category', 'sourceText', 'createdAt', 'updatedAt']) &&
+                       isValidMemoryFact(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(factId) &&
+                       isValidMemoryFact(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fact', 'category', 'sourceText', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(factId);
+    }
+
+    match /users/{userId}/holograms/{hologramId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(hologramId);
+      allow create: if isOwner(userId) &&
+                       isValidId(hologramId) &&
+                       incoming().keys().hasAll(['userId', 'productName', 'category', 'summary', 'parts', 'modificationCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'productName', 'category', 'summary', 'parts', 'modificationCount', 'createdAt', 'updatedAt']) &&
+                       isValidHologramBuild(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(hologramId) &&
+                       isValidHologramBuild(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['productName', 'category', 'summary', 'parts', 'modificationCount', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(hologramId);
+    }
+  }
+}

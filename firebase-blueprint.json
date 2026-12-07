@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "MemoryTurn": {
+      "title": "MemoryTurn",
+      "description": "A verbatim spoken or typed interaction turn remembered permanently by Jarvis.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "speaker": {
+          "type": "string",
+          "enum": ["USER", "JARVIS"],
+          "description": "Who spoke this turn."
+        },
+        "text": {
+          "type": "string",
+          "description": "Verbatim message or voice transcript."
+        },
+        "contextApp": {
+          "type": "string",
+          "description": "Optional active app context such as YouTube or Instagram."
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["NONE", "CALL_CONTACT", "OPEN_APP", "SCREEN_VISION", "HOLOGRAM", "MEMORY_PIN", "DEVICE_CONTROL"],
+          "description": "Optional action executed on this turn."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "speaker", "text", "createdAt"]
+    },
+    "MemoryFact": {
+      "title": "MemoryFact",
+      "description": "A distilled user preference, personal detail, or instruction remembered across sessions.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "fact": {
+          "type": "string",
+          "description": "Concise remembered fact."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PREFERENCE", "CONTACT", "INSTRUCTION", "SCREEN_INSIGHT", "GENERAL"],
+          "description": "Memory category."
+        },
+        "sourceText": {
+          "type": "string",
+          "description": "Optional original user phrase."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["userId", "fact", "category", "createdAt", "updatedAt"]
+    },
+    "HologramBuild": {
+      "title": "HologramBuild",
+      "description": "A 3D product hologram assembly with modular replaceable parts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "productName": {
+          "type": "string",
+          "description": "Name of the product rendered in 3D."
+        },
+        "category": {
+          "type": "string",
+          "description": "Product category."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short architectural summary of the 3D assembly."
+        },
+        "parts": {
+          "type": "array",
+          "description": "List of 3D modular part maps."
+        },
+        "modificationCount": {
+          "type": "integer",
+          "description": "Number of part replacements performed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["userId", "productName", "category", "summary", "parts", "modificationCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": {
+        "$ref": "#/entities/MemoryTurn"
+      },
+      "description": "User's verbatim conversation and screen-context history."
+    },
+    "/users/{userId}/facts/{factId}": {
+      "schema": {
+        "$ref": "#/entities/MemoryFact"
+      },
+      "description": "User's distilled long-term memory facts and preferences."
+    },
+    "/users/{userId}/holograms/{hologramId}": {
+      "schema": {
+        "$ref": "#/entities/HologramBuild"
+      },
+      "description": "User's saved 3D product holograms and custom part replacements."
+    }
+  }
+}

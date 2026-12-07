@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Jarvis AI</string>
+    <string name="accessibility_service_label">Jarvis Screen Vision</string>
+    <string name="accessibility_service_description">Allows Jarvis AI to see the active app screen (such as YouTube or Instagram) and execute hands-free navigation commands when you ask.</string>
+    <string name="notification_channel_name">Jarvis Active Core</string>
+    <string name="notification_title">Jarvis AI Active in Background</string>
+    <string name="notification_body">Floating JARVIS orb armed with voice commands, caller ID, and screen reactions.</string>
+</resources>
